@@ -10,8 +10,8 @@
     "lint": "tsc -b --noEmit",
     "test": "node scripts/vitest.mjs run",
     "test:rls": "node scripts/vitest.mjs run tests/rls",
-    "db:push": "supabase db push",
-    "db:seed": "supabase db push --include-seed"
+    "db:push": "supabase db push --remote",
+    "db:seed": "supabase db push --remote --include-seed"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

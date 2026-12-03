@@ -1,4 +1,4 @@
-# TODO – Φάση 0 (να ολοκληρωθεί)
+# TODO – Φάση 0 ✅ ολοκληρώθηκε (3/12/2026)
 
 Ο κώδικας της Φάσης 0 είναι έτοιμος. Μένει να στηθεί το Supabase.
 
@@ -20,7 +20,7 @@
    npm install
    npx supabase login
    npx supabase link --project-ref abcd1234
-   npx supabase db push --include-seed
+   npx supabase db push --remote --include-seed
    ```
    - Το `login` ανοίγει τον browser για επιβεβαίωση.
    - Το `link` ζητά τον κωδικό βάσης (βήμα 2).
