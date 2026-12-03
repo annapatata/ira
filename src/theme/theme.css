@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/* Brand palette (PLAN.md section 8). Exposed as Tailwind colors: bg-bg, bg-surface, text-mauve, ... */
+@theme {
+  --color-bg: #0b0a0d;
+  --color-surface: #17131b;
+  --color-surface-2: #221c27;
+  --color-mauve: #b784a7;
+  --color-mauve-light: #e0b0ff;
+  --color-mauve-deep: #6e4a6b;
+  --color-text: #f4eef6;
+  --color-text-2: #a89bad;
+  --color-warning: #f2a65a;
+
+  --font-sans: 'Commissioner', 'Noto Sans', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg text-text font-sans antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-mauve-light);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
