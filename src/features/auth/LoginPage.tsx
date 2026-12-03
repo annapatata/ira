@@ -1,19 +1,53 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { Navigate, useNavigate } from 'react-router'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
 import { el } from '../../i18n/el'
+import { supabase, usernameToEmail } from '../../lib/supabase'
 import { Logo } from '../../components/ui/Logo'
+import { Button } from '../../components/ui/Button'
+import { PasswordField, TextField } from '../../components/ui/TextField'
+import { homeFor, useAuth } from './AuthProvider'
 
-// Phase 0: layout only. Real sign-in is wired up in Phase 1.
+const schema = z.object({
+  username: z.string().trim().min(1, el.login.errors.usernameRequired),
+  password: z.string().min(1, el.login.errors.passwordRequired),
+})
+type FormValues = z.infer<typeof schema>
+
+function signInErrorMessage(code: string | undefined, status: number | undefined): string {
+  if (code === 'user_banned') return el.login.errors.inactive
+  if (code === 'invalid_credentials' || status === 400) return el.login.errors.invalidCredentials
+  if (code === 'over_request_rate_limit' || status === 429) return el.login.errors.tooManyAttempts
+  return el.app.genericError
+}
+
 export function LoginPage() {
-  const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const { session, profile } = useAuth()
+  const navigate = useNavigate()
+  const [formError, setFormError] = useState<string | null>(null)
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) })
 
-  function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    setMessage(el.login.notReady)
+  // Already signed in (session kept on the device) → straight to the right home.
+  if (session && profile) return <Navigate to={homeFor(profile.role)} replace />
+
+  async function onSubmit(values: FormValues) {
+    setFormError(null)
+    const { error } = await supabase.auth.signInWithPassword({
+      email: usernameToEmail(values.username),
+      password: values.password,
+    })
+    if (error) {
+      setFormError(signInErrorMessage(error.code, error.status))
+      return
+    }
+    navigate('/', { replace: true })
   }
-
-  const inputClass =
-    'min-h-11 w-full rounded-lg border border-surface-2 bg-surface-2 px-3 text-base text-text placeholder:text-text-2/70 focus:border-mauve focus:outline-none'
 
   return (
     <main
@@ -26,57 +60,43 @@ export function LoginPage() {
           <p className="text-lg font-bold uppercase tracking-wide">{el.app.headerTitle}</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 rounded-2xl bg-surface p-6 shadow-lg shadow-black/40">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex flex-col gap-4 rounded-2xl bg-surface p-6 shadow-lg shadow-black/40"
+        >
           <div>
             <h1 className="text-xl font-bold">{el.login.title}</h1>
             <p className="mt-1 text-sm text-text-2">{el.login.subtitle}</p>
           </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-text-2">{el.login.username}</span>
-            <input
-              name="username"
-              autoComplete="username"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder={el.login.usernamePlaceholder}
-              className={inputClass}
-            />
-          </label>
+          <TextField
+            label={el.login.username}
+            placeholder={el.login.usernamePlaceholder}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            error={errors.username?.message}
+            {...register('username')}
+          />
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm text-text-2">{el.login.password}</span>
-            <div className="relative">
-              <input
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                className={`${inputClass} pr-12`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? el.login.hidePassword : el.login.showPassword}
-                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-text-2 hover:text-text"
-              >
-                <span aria-hidden>{showPassword ? '🙈' : '👁'}</span>
-              </button>
-            </div>
-          </label>
+          <PasswordField
+            label={el.login.password}
+            autoComplete="current-password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
 
-          <button
-            type="submit"
-            className="min-h-11 rounded-lg bg-mauve font-semibold text-black transition-colors hover:bg-mauve-light"
-          >
-            {el.login.submit}
-          </button>
-
-          {message && (
-            <p role="status" className="text-center text-sm text-text-2">
-              {message}
+          {formError && (
+            <p role="alert" className="rounded-lg bg-warning/10 p-3 text-sm text-warning">
+              {formError}
             </p>
           )}
+
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? el.login.submitting : el.login.submit}
+          </Button>
         </form>
 
         <p className="mt-6 text-center text-sm text-text-2">{el.login.help}</p>
